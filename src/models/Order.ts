@@ -34,6 +34,8 @@ export interface IOrder {
   paymentStatus: PaymentStatus;
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  razorpayRefundId?: string;
+  refundedAt?: Date;
   // true while this order is holding units out of stock. Flipped atomically
   // so stock is released exactly once.
   stockHeld: boolean;
@@ -93,6 +95,8 @@ const orderSchema = new Schema<IOrder>(
     },
     razorpayOrderId: { type: String, unique: true, sparse: true },
     razorpayPaymentId: String,
+    razorpayRefundId: String,
+    refundedAt: Date,
     stockHeld: { type: Boolean, default: false },
     expiresAt: Date,
     paidAt: Date,

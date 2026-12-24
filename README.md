@@ -65,7 +65,7 @@ Public: `GET /api/categories`, `GET /api/products`, `GET /api/products/:slug`, `
 `POST /api/orders/checkout`, `POST /api/orders/verify`, `GET /api/orders/:orderNumber?email=`.
 Auth: `POST /api/auth/login`, `GET /api/auth/me`.
 Admin (Bearer token): `GET /api/admin/dashboard`, products CRUD (`/api/admin/products`), stock
-(`PATCH /api/admin/variants/:id/stock`), orders (`/api/admin/orders`, `PATCH .../:id/status`), categories.
+(`PATCH /api/admin/variants/:id/stock`), orders (`/api/admin/orders`, `PATCH .../:id/status`, `POST .../:id/refund` for cancelled paid orders), categories.
 
 ## Webhook setup (Razorpay dashboard, test mode)
 

@@ -269,3 +269,44 @@ export const updateOrderStatus = async (orderId: string, status: OrderStatus, no
   return updated;
 };
 
+
+/**
+ * Refunds a cancelled-but-paid order through Razorpay (full amount).
+ * Only orders flagged refund_pending can be refunded, and Razorpay itself
+ * refuses a second full refund on the same payment, so a double click is safe.
+ */
+export const refundOrder = async (orderId: string, note?: string) => {
+  const order = await Order.findById(orderId);
+  if (!order) throw new CustomError("Order not found", 404);
+  if (order.paymentStatus === PAYMENT_STATUS.REFUNDED) throw new CustomError("This order is already refunded", 409);
+  if (order.paymentStatus !== PAYMENT_STATUS.REFUND_PENDING || !order.razorpayPaymentId) {
+    throw new CustomError("Only a paid order that was cancelled can be refunded", 400);
+  }
+
+  let refund;
+  try {
+    refund = await razorpay.payments.refund(order.razorpayPaymentId, {
+      amount: order.total,
+      notes: { orderNumber: order.orderNumber },
+    });
+  } catch (err) {
+    const e = err as { statusCode?: number; error?: { description?: string } };
+    const reason =
+      e.error?.description || (e.statusCode === 404 ? "Razorpay has no payment with this id" : "Razorpay rejected the refund");
+    throw new CustomError(`Refund failed: ${reason}`, 502);
+  }
+
+  const updated = await Order.findOneAndUpdate(
+    { _id: order._id, paymentStatus: PAYMENT_STATUS.REFUND_PENDING },
+    {
+      paymentStatus: PAYMENT_STATUS.REFUNDED,
+      razorpayRefundId: refund.id,
+      refundedAt: new Date(),
+      $push: {
+        statusHistory: { status: order.orderStatus, at: new Date(), note: note || `Refunded ${order.total / 100} INR (${refund.id})` },
+      },
+    },
+    { new: true },
+  );
+  return updated ?? (await Order.findById(order._id));
+};

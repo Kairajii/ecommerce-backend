@@ -22,6 +22,7 @@ import {
   listOrders,
   getOrder,
   changeOrderStatus,
+  refundOrderPayment,
 } from "../controllers";
 
 export const authRoutes = Router();
@@ -57,3 +58,4 @@ adminRoutes.patch("/variants/:variantId/stock", setVariantStock);
 adminRoutes.get("/orders", listOrders);
 adminRoutes.get("/orders/:id", getOrder);
 adminRoutes.patch("/orders/:id/status", changeOrderStatus);
+adminRoutes.post("/orders/:id/refund", refundOrderPayment);

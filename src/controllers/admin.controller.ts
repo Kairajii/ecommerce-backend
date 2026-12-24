@@ -11,7 +11,7 @@ import {
 import { adminOrderQuery, updateOrderStatusSchema } from "../validators/order.validator";
 import { createProduct, updateProduct, withVariants } from "../services/product.service";
 import { updateVariantStock } from "../services/stock.service";
-import { updateOrderStatus } from "../services/order.service";
+import { refundOrder, updateOrderStatus } from "../services/order.service";
 
 const LOW_STOCK_LIMIT = 5;
 
@@ -161,6 +161,11 @@ export const getOrder = async (req: Request, res: Response) => {
   const order = await Order.findById(req.params.id).lean();
   if (!order) throw new CustomError("Order not found", 404);
   res.json({ success: true, order });
+};
+
+export const refundOrderPayment = async (req: Request, res: Response) => {
+  const order = await refundOrder(req.params.id as string, req.body?.note);
+  res.json({ success: true, message: "Refund issued", order });
 };
 
 export const changeOrderStatus = async (req: Request, res: Response) => {
