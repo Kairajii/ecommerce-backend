@@ -29,6 +29,8 @@ export const env = {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean),
+  // Set when the API sits behind a proxy/CDN and the image links must use another origin
+  publicUrl: (process.env.PUBLIC_URL || "").replace(/\/+$/, ""),
   orderHoldMinutes: Number(process.env.ORDER_HOLD_MINUTES) || 15,
 };
 

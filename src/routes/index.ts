@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import { verifyJWT, loginLimiter, checkoutLimiter } from "../middlewares";
 import {
   login,
@@ -23,6 +23,8 @@ import {
   getOrder,
   changeOrderStatus,
   refundOrderPayment,
+  uploadImage,
+  MAX_UPLOAD_BYTES,
 } from "../controllers";
 
 export const authRoutes = Router();
@@ -47,6 +49,12 @@ adminRoutes.get("/dashboard", getDashboard);
 
 adminRoutes.post("/categories", createCategory);
 adminRoutes.delete("/categories/:id", deleteCategory);
+
+adminRoutes.post(
+  "/uploads",
+  express.raw({ type: ["image/png", "image/jpeg", "image/webp", "image/gif"], limit: MAX_UPLOAD_BYTES + 1024 }),
+  uploadImage,
+);
 
 adminRoutes.get("/products", listProducts);
 adminRoutes.post("/products", addProduct);
