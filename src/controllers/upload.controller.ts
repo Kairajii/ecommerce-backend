@@ -1,7 +1,7 @@
-import { Request, Response } from "express";
-import crypto from "crypto";
-import fs from "fs/promises";
+import { NextFunction, Request, Response } from "express";
 import path from "path";
+import { isValidObjectId } from "mongoose";
+import { Image } from "../models";
 import { CustomError } from "../utils";
 import { env } from "../config/env";
 
@@ -32,11 +32,23 @@ export const uploadImage = async (req: Request, res: Response) => {
   const type = detectType(body);
   if (!type) throw new CustomError("Only png, jpeg, webp and gif images are allowed", 415);
 
-  // A random name: nothing the client sends ends up in the path
-  const filename = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${type.ext}`;
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  await fs.writeFile(path.join(UPLOAD_DIR, filename), body);
+  const image = await Image.create({ data: body, contentType: type.mime, size: body.length });
 
   const base = env.publicUrl || `${req.protocol}://${req.get("host")}`;
-  res.status(201).json({ success: true, url: `${base}/uploads/${filename}` });
+  res.status(201).json({ success: true, url: `${base}/uploads/${image._id}.${type.ext}` });
+};
+
+// GET /uploads/<id>.<ext>. Ids that are not in the database fall through to the local
+// uploads folder, which still holds photos uploaded before images moved into MongoDB.
+export const serveImage = async (req: Request, res: Response, next: NextFunction) => {
+  const id = path.parse(String(req.params.file)).name;
+  if (!isValidObjectId(id)) return next();
+
+  const image = await Image.findById(id);
+  if (!image) return next();
+
+  res.setHeader("Content-Type", image.contentType);
+  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.send(image.data);
 };

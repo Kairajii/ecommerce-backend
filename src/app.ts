@@ -6,7 +6,7 @@ import morgan from "morgan";
 import { env, isProd } from "./config/env";
 import corsOptions from "./config/corsOptions";
 import { apiLimiter, notFound, serverError } from "./middlewares";
-import { razorpayWebhook, UPLOAD_DIR } from "./controllers";
+import { razorpayWebhook, serveImage, UPLOAD_DIR } from "./controllers";
 import { authRoutes, storeRoutes, adminRoutes } from "./routes";
 
 const app = express();
@@ -27,14 +27,12 @@ app.use("/api", apiLimiter);
 
 // Uploaded product photos. The storefront and admin run on other origins, so helmet's
 // same-origin resource policy is relaxed for this folder only.
-app.use(
-  "/uploads",
-  (_req, res, next) => {
-    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-    next();
-  },
-  express.static(UPLOAD_DIR, { maxAge: "7d", immutable: true, index: false, dotfiles: "deny" }),
-);
+app.use("/uploads", (_req, res, next) => {
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  next();
+});
+app.get("/uploads/:file", (req, res, next) => serveImage(req, res, next).catch(next));
+app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d", immutable: true, index: false, dotfiles: "deny" }));
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok", env: env.nodeEnv });
